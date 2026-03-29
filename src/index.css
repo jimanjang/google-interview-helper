@@ -1,0 +1,101 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  body {
+    font-family: 'Inter', 'Google Sans', system-ui, sans-serif;
+    background-color: #f8f9fa;
+    color: #202124;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-white/80 backdrop-blur-xl border border-white/20 shadow-google-lg;
+  }
+  
+  .google-btn {
+    @apply px-6 py-3 rounded-2xl font-semibold text-white transition-all duration-300 
+           transform hover:scale-[1.02] active:scale-[0.98] shadow-google;
+  }
+  
+  .google-btn-blue {
+    @apply google-btn bg-google-blue hover:bg-google-darkBlue;
+  }
+  
+  .google-btn-outline {
+    @apply px-6 py-3 rounded-2xl font-semibold border-2 border-google-blue text-google-blue
+           transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98]
+           hover:bg-google-lightBlue;
+  }
+
+  .option-card {
+    @apply w-full p-4 rounded-2xl border-2 border-google-border bg-white text-left
+           transition-all duration-200 transform hover:scale-[1.01] hover:border-google-blue 
+           hover:shadow-google cursor-pointer font-medium text-[15px];
+  }
+
+  .option-card-correct {
+    @apply border-google-green bg-green-50 text-google-green shadow-none;
+  }
+
+  .option-card-wrong {
+    @apply border-google-red bg-red-50 text-google-red shadow-none animate-shake;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #dadce0;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #bdc1c6;
+}
+
+/* Streak fire animation */
+@keyframes fireGlow {
+  0%, 100% { filter: brightness(1) drop-shadow(0 0 8px rgba(251, 188, 5, 0.4)); }
+  50% { filter: brightness(1.2) drop-shadow(0 0 16px rgba(251, 188, 5, 0.7)); }
+}
+
+.fire-glow {
+  animation: fireGlow 1.5s ease-in-out infinite;
+}
+
+/* Level up shimmer */
+@keyframes shimmer {
+  0% { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
+.shimmer-text {
+  background: linear-gradient(90deg, #4285F4, #EA4335, #FBBC05, #34A853, #4285F4);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 3s linear infinite;
+}
+
+/* Particle explosion */
+@keyframes particle {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+}
