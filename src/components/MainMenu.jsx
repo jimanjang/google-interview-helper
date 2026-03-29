@@ -1,3 +1,6 @@
+import { motion } from 'framer-motion';
+import { BookOpen, Mic, Trophy, Flame, Target, ChevronRight, AlertTriangle } from 'lucide-react';
+
 export default function MainMenu({ onSelectMode, stats }) {
   const { level, totalCorrect, totalWrong, bestStreak, completedCount } = stats;
 

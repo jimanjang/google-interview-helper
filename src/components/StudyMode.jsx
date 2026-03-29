@@ -50,6 +50,12 @@ export default function StudyMode({ question, hp, streak, correctCount, onCorrec
     setFinalResult(null);
   }, [question?.id, correctCount]);
 
+  const currentBlankWord = activeBlanks[currentBlankIndex];
+  const options = useMemo(() => {
+    if (!currentBlankWord) return [];
+    return getOptions(currentBlankWord);
+  }, [currentBlankWord]);
+
   if (hp <= 0) {
     return (
       <motion.div
@@ -83,12 +89,6 @@ export default function StudyMode({ question, hp, streak, correctCount, onCorrec
       </motion.div>
     );
   }
-
-  const currentBlankWord = activeBlanks[currentBlankIndex];
-  const options = useMemo(() => {
-    if (!currentBlankWord) return [];
-    return getOptions(currentBlankWord);
-  }, [currentBlankWord]);
 
   const handleSelect = (opt) => {
     if (finalResult) return;
