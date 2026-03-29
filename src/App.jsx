@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BookMarked, Menu as MenuIcon } from 'lucide-react';
 import Header from './components/Header';
@@ -8,7 +8,17 @@ import TestMode from './components/TestMode';
 import Sidebar from './components/Sidebar';
 import LevelUpOverlay from './components/LevelUpOverlay';
 import { useGameStore } from './hooks/useGameStore';
-import questions from './data/questions';
+import questionsData from './data/questions';
+
+// Fisher-Yates shuffle
+function shuffle(array) {
+  const newArray = [...array];
+  for (let i = newArray.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+  }
+  return newArray;
+}
 
 export default function App() {
   const store = useGameStore();
@@ -18,17 +28,27 @@ export default function App() {
     showLevelUp, sidebarOpen,
     setMode, setSidebarOpen,
     handleCorrect, handleWrong, goToNext,
-    INITIAL_HP, XP_PER_LEVEL, completedIds
+    INITIAL_HP, XP_PER_LEVEL, completedIds,
+    correctCounts, resetHP, setCurrentIndex
   } = store;
 
-  const currentQuestion = useMemo(() => questions[currentIndex], [currentIndex]);
+  // Shuffle questions whenever entering a mode or resetting
+  const shuffledQuestions = useMemo(() => {
+    if (mode === 'menu') return questionsData;
+    return shuffle(questionsData);
+  }, [mode]);
+
+  const currentQuestion = useMemo(() => shuffledQuestions[currentIndex], [shuffledQuestions, currentIndex]);
 
   const handleSelectMode = (newMode) => {
+    setCurrentIndex(0);
     setMode(newMode);
+    if (hp <= 0) resetHP();
   };
 
   const handleBackToMenu = () => {
     setMode('menu');
+    if (hp <= 0) resetHP();
   };
 
   return (
@@ -41,7 +61,7 @@ export default function App() {
         INITIAL_HP={INITIAL_HP}
         XP_PER_LEVEL={XP_PER_LEVEL}
         completedCount={completedIds.size}
-        totalQuestions={questions.length}
+        totalQuestions={questionsData.length}
       />
 
       <main className="pb-24 pt-4">
@@ -53,6 +73,7 @@ export default function App() {
               stats={{
                 level,
                 totalCorrect: store.totalCorrect,
+                totalWrong: store.totalWrong,
                 bestStreak: store.bestStreak,
                 completedCount: completedIds.size
               }}
@@ -65,18 +86,19 @@ export default function App() {
               question={currentQuestion}
               hp={hp}
               streak={streak}
+              correctCount={correctCounts[currentQuestion?.id] || 0}
               onCorrect={handleCorrect}
               onWrong={handleWrong}
               onNext={goToNext}
               onBack={handleBackToMenu}
-              isComplete={currentIndex >= questions.length}
+              isComplete={currentIndex >= shuffledQuestions.length}
             />
           )}
 
           {mode === 'test' && (
             <TestMode
               key="test"
-              questions={questions}
+              questions={shuffledQuestions}
               onBack={handleBackToMenu}
             />
           )}
@@ -94,16 +116,6 @@ export default function App() {
         >
           <BookMarked className="w-6 h-6" />
         </motion.button>
-        
-        {mode === 'menu' && (
-           <motion.button
-           whileHover={{ scale: 1.1 }}
-           whileTap={{ scale: 0.9 }}
-           className="w-14 h-14 bg-google-blue text-white rounded-2xl shadow-google-lg flex items-center justify-center sm:hidden"
-         >
-           <MenuIcon className="w-6 h-6" />
-         </motion.button>
-        )}
       </div>
 
       <Sidebar

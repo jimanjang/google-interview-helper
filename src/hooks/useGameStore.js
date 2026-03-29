@@ -12,8 +12,10 @@ export function useGameStore() {
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [totalCorrect, setTotalCorrect] = useState(0);
+  const [totalWrong, setTotalWrong] = useState(0);
   const [totalAnswered, setTotalAnswered] = useState(0);
   const [completedIds, setCompletedIds] = useState(new Set());
+  const [correctCounts, setCorrectCounts] = useState({}); // { id: count }
   const [showLevelUp, setShowLevelUp] = useState(false);
   const [mode, setMode] = useState('menu'); // menu, study, test
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -35,6 +37,10 @@ export function useGameStore() {
     setTotalCorrect(prev => prev + 1);
     setTotalAnswered(prev => prev + 1);
     setCompletedIds(prev => new Set([...prev, questionId]));
+    setCorrectCounts(prev => ({
+      ...prev,
+      [questionId]: (prev[questionId] || 0) + 1
+    }));
 
     if (newLevel > level) {
       setLevel(newLevel);
@@ -46,6 +52,7 @@ export function useGameStore() {
   const handleWrong = useCallback(() => {
     setStreak(0);
     setHp(prev => Math.max(0, prev - 1));
+    setTotalWrong(prev => prev + 1);
     setTotalAnswered(prev => prev + 1);
   }, []);
 
@@ -65,8 +72,10 @@ export function useGameStore() {
     setLevel(1);
     setStreak(0);
     setTotalCorrect(0);
+    setTotalWrong(0);
     setTotalAnswered(0);
     setCompletedIds(new Set());
+    setCorrectCounts({});
     setCurrentIndex(0);
     setSelectedAnswer(null);
     setShowAnswer(false);
@@ -74,7 +83,8 @@ export function useGameStore() {
 
   return {
     hp, xp, level, streak, bestStreak,
-    totalCorrect, totalAnswered, completedIds,
+    totalCorrect, totalWrong, totalAnswered, completedIds,
+    correctCounts,
     showLevelUp, mode, currentIndex,
     selectedAnswer, showAnswer, sidebarOpen,
     filterCategory,

@@ -1,8 +1,5 @@
-import { motion } from 'framer-motion';
-import { BookOpen, Mic, Trophy, Flame, Target, ChevronRight } from 'lucide-react';
-
 export default function MainMenu({ onSelectMode, stats }) {
-  const { level, totalCorrect, bestStreak, completedCount } = stats;
+  const { level, totalCorrect, totalWrong, bestStreak, completedCount } = stats;
 
   return (
     <motion.div
@@ -35,12 +32,13 @@ export default function MainMenu({ onSelectMode, stats }) {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-8">
         {[
           { icon: Trophy, label: 'Level', value: level, color: 'text-google-blue', bg: 'bg-blue-50' },
           { icon: Target, label: 'Completed', value: completedCount, color: 'text-google-green', bg: 'bg-green-50' },
           { icon: Flame, label: 'Best Streak', value: bestStreak, color: 'text-orange-500', bg: 'bg-orange-50' },
           { icon: BookOpen, label: 'Correct', value: totalCorrect, color: 'text-google-yellow', bg: 'bg-yellow-50' },
+          { icon: AlertTriangle, label: 'Wrong', value: totalWrong, color: 'text-google-red', bg: 'bg-red-50' },
         ].map((stat, i) => (
           <motion.div
             key={stat.label}
