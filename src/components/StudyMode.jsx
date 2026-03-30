@@ -1,49 +1,94 @@
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Volume2, ArrowLeft, ChevronRight, CheckCircle2, XCircle, Info } from 'lucide-react';
+import { Volume2, ArrowLeft, ChevronRight, CheckCircle2, XCircle, Info, Star } from 'lucide-react';
 import { speak } from '../utils/speech';
 
 // Helper to get random distractors
 const COMMON_DISTRACTORS = [
   'solution', 'platform', 'infrastructure', 'automation', 'integrated', 
   'deployment', 'technical', 'environment', 'process', 'strategy',
-  'impact', 'customer', 'success', 'cloud', 'scaling', 'provisioning'
+  'impact', 'customer', 'success', 'cloud', 'scaling', 'provisioning',
+  'growth', 'innovation', 'efficiency', 'security', 'governance', 
+  'migration', 'execution', 'architecture', 'expert', 'support'
 ];
 
-function getOptions(correctWord) {
-  const distractors = COMMON_DISTRACTORS
+function getOptions(correctWord, sentenceWords = []) {
+  // Try to find distractors from the same sentence first (challenging!)
+  const otherWordsInSentence = sentenceWords
+    .filter(w => w.length > 3 && w.toLowerCase() !== correctWord.toLowerCase())
+    .map(w => w.replace(/[.,!?;:]/g, ''));
+  
+  const potentialDistractors = [...new Set([...otherWordsInSentence, ...COMMON_DISTRACTORS])]
     .filter(d => d.toLowerCase() !== correctWord.toLowerCase())
     .sort(() => 0.5 - Math.random())
     .slice(0, 3);
   
-  return [correctWord, ...distractors].sort(() => 0.5 - Math.random());
+  return [correctWord, ...potentialDistractors].sort(() => 0.5 - Math.random());
 }
 
-export default function StudyMode({ question, streak, onCorrect, onNext, onBack, isComplete }) {
+// Logic for progressive blanking selection
+function selectBlanks(fullText, keyWords, correctCount) {
+  // Correct counts map to levels:
+  // 0-1: Level 1 (Keywords only)
+  // 2: Level 2 (Keywords + 2 more)
+  // 3: Level 3 (Keywords + 50%)
+  // 4+: Level 4 (100% - All non-tiny words)
+  
+  const words = fullText.split(/\s+/).map(w => w.replace(/[.,!?;:]/g, ''));
+  let candidates = [...keyWords];
+  
+  if (correctCount >= 2) {
+    const nonKeywords = words.filter(w => w.length > 3 && !keyWords.some(k => k.toLowerCase() === w.toLowerCase()));
+    const moreBlanks = nonKeywords.sort(() => 0.5 - Math.random()).slice(0, 2);
+    candidates = [...candidates, ...moreBlanks];
+  }
+
+  if (correctCount >= 3) {
+    const moreWords = words.filter(w => w.length > 2 && !candidates.some(c => c.toLowerCase() === w.toLowerCase()));
+    // Take 50% more from remaining
+    const extraQty = Math.floor(moreWords.length * 0.5);
+    const extraBlanks = moreWords.sort(() => 0.5 - Math.random()).slice(0, extraQty);
+    candidates = [...candidates, ...extraBlanks];
+  }
+
+  if (correctCount >= 4) {
+    // 100% Blank (Everything longer than 1 char)
+    candidates = words.filter(w => w.length > 1);
+  }
+
+  return [...new Set(candidates)];
+}
+
+export default function StudyMode({ question, streak, correctCount, onCorrect, onNext, onBack, isComplete }) {
   const [activeBlanks, setActiveBlanks] = useState([]);
   const [currentBlankIndex, setCurrentBlankIndex] = useState(0);
   const [answers, setAnswers] = useState({}); // { index: { word, isCorrect } }
   const [showFeedback, setShowFeedback] = useState(false);
   const [isWrongAttempt, setIsWrongAttempt] = useState(false);
 
+  // New level display logic
+  const level = Math.min(4, Math.floor(correctCount / 1) + 1); // Simple progression
+  
   useEffect(() => {
     if (!question) return;
 
-    // Study Mode Overhaul: Always blank ALL keywords
-    const availableKeyWords = question.keyWords || [];
-    setActiveBlanks(availableKeyWords);
+    // Use mastery levels (correctCount) for progressive blanking
+    const selectedBlanks = selectBlanks(question.full, question.keyWords || [], correctCount);
+    setActiveBlanks(selectedBlanks);
     
     // Reset state for new question
     setCurrentBlankIndex(0);
     setAnswers({});
     setShowFeedback(false);
     setIsWrongAttempt(false);
-  }, [question?.id]);
+  }, [question?.id, correctCount]);
 
   const currentBlankWord = activeBlanks[currentBlankIndex];
   const options = useMemo(() => {
     if (!currentBlankWord) return [];
-    return getOptions(currentBlankWord);
+    // Provide sentence words for Level 4 to make it easier to find the context
+    const sentenceWords = question.full.split(/\s+/);
+    return getOptions(currentBlankWord, sentenceWords);
   }, [currentBlankWord, question?.id]);
 
   if (isComplete || !question) {
@@ -66,23 +111,20 @@ export default function StudyMode({ question, streak, onCorrect, onNext, onBack,
   const handleSelect = (opt) => {
     if (showFeedback) return;
 
-    const isCorrect = opt.toLowerCase() === currentBlankWord.toLowerCase();
+    const isCorrect = opt.toLowerCase() === currentBlankWord.toLowerCase().replace(/[.,!?;:]/g, '');
     
     if (!isCorrect) {
       setIsWrongAttempt(true);
-      // Brief delay to show red, then allow retry
       setTimeout(() => setIsWrongAttempt(false), 1000);
       return;
     }
 
-    // Correct answer
     setAnswers(prev => ({
       ...prev,
       [currentBlankIndex]: { word: opt, isCorrect: true }
     }));
     setIsWrongAttempt(false);
 
-    // If correct, move to next blank or finish
     if (currentBlankIndex < activeBlanks.length - 1) {
       setCurrentBlankIndex(prev => prev + 1);
     } else {
@@ -91,25 +133,19 @@ export default function StudyMode({ question, streak, onCorrect, onNext, onBack,
     }
   };
 
-  const handleNext = () => {
-    // Parent should handle moving to next question
-    // This is handled by App.jsx usually
-  };
-
-  // Split text into parts based on all active blanks
   const renderText = () => {
     let text = question.full;
     const elements = [];
     
-    // Escape keywords for regex
-    const escapedBlanks = activeBlanks.map(b => b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-    // Sort by length descending to match longer phrases first
-    escapedBlanks.sort((a, b) => b.length - a.length);
-    
+    // Sort blanks by length (longer first) to avoid partial matching errors
+    const sortedBlanks = [...activeBlanks].sort((a, b) => b.length - a.length);
+    const escapedBlanks = sortedBlanks.map(b => b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     const regex = new RegExp(`(${escapedBlanks.join('|')})`, 'gi');
+    
     const parts = text.split(regex);
     
     parts.forEach((part, i) => {
+      // Find which blank it is (the index in our actual sequential list)
       const blankIndex = activeBlanks.findIndex(b => b.toLowerCase() === part.toLowerCase());
       
       if (blankIndex !== -1) {
@@ -148,10 +184,16 @@ export default function StudyMode({ question, streak, onCorrect, onNext, onBack,
       exit={{ opacity: 0, x: -50 }}
       className="max-w-xl mx-auto px-4 py-6"
     >
-      <button onClick={onBack} className="flex items-center gap-1 text-gray-500 hover:text-gray-800 mb-4 transition-colors">
-        <ArrowLeft className="w-4 h-4" />
-        <span className="text-sm font-medium">뒤로</span>
-      </button>
+      <div className="flex items-center justify-between mb-4">
+        <button onClick={onBack} className="flex items-center gap-1 text-gray-500 hover:text-gray-800 transition-colors">
+          <ArrowLeft className="w-4 h-4" />
+          <span className="text-sm font-medium">뒤로</span>
+        </button>
+        <div className="flex items-center gap-2 bg-google-yellow/10 px-3 py-1 rounded-full">
+          <Star className={`w-4 h-4 ${correctCount >= 4 ? 'text-google-red fill-google-red' : 'text-google-yellow fill-google-yellow'}`} />
+          <span className="text-xs font-bold text-google-yellow-dark">Mastery Level {Math.min(4, level)}/4</span>
+        </div>
+      </div>
 
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
@@ -164,10 +206,10 @@ export default function StudyMode({ question, streak, onCorrect, onNext, onBack,
           {activeBlanks.map((_, i) => (
             <div 
               key={i} 
-              className={`w-2 h-2 rounded-full ${i <= currentBlankIndex ? 'bg-google-blue' : 'bg-gray-200'}`}
+              className={`w-1.5 h-1.5 rounded-full ${i <= currentBlankIndex ? 'bg-google-blue' : 'bg-gray-200'}`}
             />
           ))}
-          <span className="text-[10px] text-gray-400 ml-1">Key Phrases: {activeBlanks.length}</span>
+          <span className="text-[10px] text-gray-400 ml-1">{activeBlanks.length} Blanks</span>
         </div>
       </div>
 
@@ -216,7 +258,7 @@ export default function StudyMode({ question, streak, onCorrect, onNext, onBack,
                 <CheckCircle2 className="text-google-green" />
               </div>
               <p className={`font-bold text-google-green`}>
-                완벽합니다! 암기 완료. {streak >= 3 ? `🔥 ${streak} Combo!` : ''}
+                {level >= 4 ? '🔥 전설적인 암기 수준!' : '완벽합니다! 암기 완료.'} {streak >= 3 ? `🔥 ${streak} Combo!` : ''}
               </p>
               <button 
                 onClick={() => speak(question.full)} 
@@ -225,13 +267,11 @@ export default function StudyMode({ question, streak, onCorrect, onNext, onBack,
                 <Volume2 className="w-3.5 h-3.5" /> 전체 답변 듣기
               </button>
             </div>
-            {/* onNext should be passed from App.jsx parent */}
-            {/* The parent App.jsx usually handles the 'onNext' through a prop or common state */}
             <button 
               onClick={onNext} 
               className="w-full google-btn-blue flex items-center justify-center gap-2"
             >
-              다음 문제 <ChevronRight className="w-4 h-4" />
+              {level >= 4 ? '완전 정복! 다음으로' : '다음 문제'} <ChevronRight className="w-4 h-4" />
             </button>
           </motion.div>
         )}
