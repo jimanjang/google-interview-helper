@@ -54,6 +54,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-google-lightGray font-sans text-gray-900 selection:bg-google-blue/20">
       <Header
+        mode={mode}
         hp={hp}
         xp={xp}
         level={level}

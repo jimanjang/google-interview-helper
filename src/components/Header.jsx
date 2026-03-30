@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { Heart, Zap, Trophy, Flame } from 'lucide-react';
 
-export default function Header({ hp, xp, level, streak, INITIAL_HP, XP_PER_LEVEL, completedCount, totalQuestions }) {
+export default function Header({ mode, hp, xp, level, streak, INITIAL_HP, XP_PER_LEVEL, completedCount, totalQuestions }) {
   const xpInLevel = xp % XP_PER_LEVEL;
   const progress = (completedCount / totalQuestions) * 100;
 
@@ -48,20 +48,22 @@ export default function Header({ hp, xp, level, streak, INITIAL_HP, XP_PER_LEVEL
             </motion.div>
           )}
 
-          {/* HP */}
-          <div className="flex items-center gap-1">
-            {Array.from({ length: INITIAL_HP }).map((_, i) => (
-              <motion.div
-                key={i}
-                animate={i < hp ? { scale: [1, 1.2, 1] } : { scale: 1 }}
-                transition={{ duration: 0.3 }}
-              >
-                <Heart
-                  className={`w-5 h-5 transition-colors ${i < hp ? 'text-google-red fill-google-red' : 'text-gray-300'}`}
-                />
-              </motion.div>
-            ))}
-          </div>
+          {/* HP - Hide in Study Mode */}
+          {mode !== 'study' && (
+            <div className="flex items-center gap-1">
+              {Array.from({ length: INITIAL_HP }).map((_, i) => (
+                <motion.div
+                  key={i}
+                  animate={i < hp ? { scale: [1, 1.2, 1] } : { scale: 1 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <Heart
+                    className={`w-5 h-5 transition-colors ${i < hp ? 'text-google-red fill-google-red' : 'text-gray-300'}`}
+                  />
+                </motion.div>
+              ))}
+            </div>
+          )}
 
           {/* Level & XP */}
           <div className="flex items-center gap-2">
