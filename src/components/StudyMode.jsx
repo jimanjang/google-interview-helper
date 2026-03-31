@@ -75,13 +75,18 @@ export default function StudyMode({ question, streak, correctCount, onCorrect, o
     // Use mastery levels (correctCount) for progressive blanking
     const selectedBlanks = selectBlanks(question.full, question.keyWords || [], correctCount);
     setActiveBlanks(selectedBlanks);
+  }, [question?.id, correctCount]);
+
+  // Separate effect for state reset - only when the question actually changes
+  useEffect(() => {
+    if (!question) return;
     
     // Reset state for new question
     setCurrentBlankIndex(0);
     setAnswers({});
     setShowFeedback(false);
     setIsWrongAttempt(false);
-  }, [question?.id, correctCount]);
+  }, [question?.id]);
 
   const currentBlankWord = activeBlanks[currentBlankIndex];
   const options = useMemo(() => {
